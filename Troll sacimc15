@@ -1,0 +1,164 @@
+local button = script.Parent
+local frame = button.Parent
+local textBox = frame:WaitForChild("TextBox")
+local remote = game.ReplicatedStorage:WaitForChild("ControlPlayer")
+
+button.MouseButton1Click:Connect(function()
+	local name = textBox.Text
+	if name ~= "" then
+		remote:FireServer(name)
+	end
+end)
+local button = script.Parent
+local frame = button.Parent
+local textBox = frame:WaitForChild("TextBox")
+local remote = game.ReplicatedStorage:WaitForChild("DescontrolPlayer")
+
+button.MouseButton1Click:Connect(function()
+	local name = textBox.Text
+	if name ~= "" then
+		remote:FireServer(name)
+	end
+end)
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+
+local controlRemote = RS:WaitForChild("ControlPlayer")
+local descontrolRemote = RS:WaitForChild("DescontrolPlayer")
+local virusRemote = RS:WaitForChild("VirusEffect")
+
+-- ===== ADMINS =====
+local ADMINS = {
+	["TuNombreAqui"] = true -- CAMBIA ESTO
+}
+
+local function isAdmin(player)
+	return ADMINS[player.Name] == true
+end
+
+-- ===== CONTROLAR =====
+controlRemote.OnServerEvent:Connect(function(player, targetName)
+	if not isAdmin(player) then return end
+
+	local target = Players:FindFirstChild(targetName)
+	if not target or not target.Character then return end
+
+	local hum = target.Character:FindFirstChild("Humanoid")
+	local root = target.Character:FindFirstChild("HumanoidRootPart")
+	if not hum or not root then return end
+
+	-- Guardar valores originales
+	hum:SetAttribute("OldSpeed", hum.WalkSpeed)
+	hum:SetAttribute("OldJump", hum.JumpPower)
+
+	-- Efectos troll
+	hum.WalkSpeed = 0
+	hum.JumpPower = 0
+	root.Velocity = Vector3.new(0, 120, 0)
+
+	-- Virus visual (solo a ese jugador)
+	virusRemote:FireClient(target)
+end)
+
+-- ===== DESCONTROLAR =====
+descontrolRemote.OnServerEvent:Connect(function(player, targetName)
+	if not isAdmin(player) then return end
+
+	local target = Players:FindFirstChild(targetName)
+	if not target or not target.Character then return end
+
+	local hum = target.Character:FindFirstChild("Humanoid")
+	if hum then
+		hum.WalkSpeed = hum:GetAttribute("OldSpeed") or 16
+		hum.JumpPower = hum:GetAttribute("OldJump") or 50
+	end
+
+	-- Quitar GUIs del virus
+	local pg = target:FindFirstChild("PlayerGui")
+	if pg then
+		local g1 = pg:FindFirstChild("VirusGui")
+		if g1 then g1:Destroy() end
+		local g2 = pg:FindFirstChild("ImpossibleCountdownGui")
+		if g2 then g2:Destroy() end
+	end
+end)
+local player = game.Players.LocalPlayer
+local remote = game.ReplicatedStorage:WaitForChild("VirusEffect")
+
+remote.OnClientEvent:Connect(function()
+
+	-- ===== GUI VIRUS =====
+	local virusGui = Instance.new("ScreenGui")
+	virusGui.Name = "VirusGui"
+	virusGui.ResetOnSpawn = false
+	virusGui.Parent = player.PlayerGui
+
+	local bg = Instance.new("Frame", virusGui)
+	bg.Size = UDim2.new(1,0,1,0)
+	bg.BackgroundColor3 = Color3.fromRGB(0,0,0)
+	bg.BackgroundTransparency = 0.2
+
+	local title = Instance.new("TextLabel", bg)
+	title.Size = UDim2.new(1,0,0.15,0)
+	title.Position = UDim2.new(0,0,0.2,0)
+	title.BackgroundTransparency = 1
+	title.TextScaled = true
+	title.Font = Enum.Font.Code
+	title.TextColor3 = Color3.fromRGB(0,255,0)
+	title.Text = "INFECTING SYSTEM..."
+
+	task.wait(2)
+
+	-- ===== CUENTA ATRÁS IMPOSIBLE =====
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "ImpossibleCountdownGui"
+	gui.ResetOnSpawn = false
+	gui.Parent = player.PlayerGui
+
+	local frame = Instance.new("Frame", gui)
+	frame.Size = UDim2.new(1,0,1,0)
+	frame.BackgroundColor3 = Color3.fromRGB(0,0,0)
+
+	local header = Instance.new("TextLabel", frame)
+	header.Size = UDim2.new(1,0,0.15,0)
+	header.Position = UDim2.new(0,0,0.25,0)
+	header.BackgroundTransparency = 1
+	header.TextScaled = true
+	header.Font = Enum.Font.Code
+	header.TextColor3 = Color3.fromRGB(0,255,0)
+	header.Text = "CRITICAL SYSTEM FAILURE"
+
+	local counter = Instance.new("TextLabel", frame)
+	counter.Size = UDim2.new(1,0,0.2,0)
+	counter.Position = UDim2.new(0,0,0.45,0)
+	counter.BackgroundTransparency = 1
+	counter.TextScaled = true
+	counter.Font = Enum.Font.Code
+	counter.TextColor3 = Color3.fromRGB(255,0,0)
+
+	local status = Instance.new("TextLabel", frame)
+	status.Size = UDim2.new(1,0,0.15,0)
+	status.Position = UDim2.new(0,0,0.65,0)
+	status.BackgroundTransparency = 1
+	status.TextScaled = true
+	status.Font = Enum.Font.Code
+	status.TextColor3 = Color3.fromRGB(0,255,0)
+
+	local messages = {
+		"DELETING FILES",
+		"OVERRIDING SECURITY",
+		"CORRUPTING MEMORY",
+		"ACCESS DENIED",
+		"RETRYING..."
+	}
+
+	while gui.Parent do
+		status.Text = messages[math.random(#messages)]
+		for i = 10, 0, -1 do
+			counter.Text = tostring(i)
+			task.wait(1)
+		end
+		status.Text = "ERROR - RESTARTING PROCESS"
+		task.wait(2)
+	end
+end)
